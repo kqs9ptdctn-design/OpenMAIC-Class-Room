@@ -1,0 +1,13 @@
+# Añade la configuración de practica-frances/openmaic.yml al servicio de
+# docker-compose.yml sin modificar ese archivo (así el fork se puede
+# actualizar desde el repositorio original sin conflictos).
+#
+# Arranque, desde la raíz del repositorio:
+#   docker compose -f docker-compose.yml -f practica-frances/compose.frances.yml up -d
+#
+# Las rutas relativas se resuelven desde la raíz del repositorio, que es donde
+# está el primer archivo -f.
+services:
+  openmaic:
+    volumes:
+      - ./practica-frances/openmaic.yml:/app/openmaic.yml:ro

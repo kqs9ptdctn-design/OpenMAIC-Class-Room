@@ -1,0 +1,40 @@
+# =============================================================================
+# Configuración para practicar francés con OpenMAIC
+#
+# Una sola clave (OPENAI_API_KEY en .env.local) cubre las tres capacidades:
+#   - llm: genera las clases y conversa en el aula
+#   - tts: lee en voz alta las explicaciones y los diálogos en francés
+#   - asr: transcribe lo que digo en francés por el micrófono
+#
+# Los modelos de voz de OpenAI son multilingües: pronuncian francés con
+# cualquier voz y la transcripción reconoce francés sin ajustes extra.
+#
+# Uso: ver practica-frances/README.md
+# Referencia completa: packages/docs/content/docs/configuration.mdx
+# =============================================================================
+
+providers:
+  openai:
+    preset: openai
+    apiKey: ${OPENAI_API_KEY}
+    models: [gpt-5.5]
+
+  # Texto a voz (misma clave).
+  openai-tts:
+    preset: openai-tts
+    apiKey: ${OPENAI_API_KEY}
+    models: [gpt-4o-mini-tts]
+
+  # Reconocimiento de voz (misma clave).
+  openai-whisper:
+    preset: openai-whisper
+    apiKey: ${OPENAI_API_KEY}
+    models: [gpt-4o-transcribe]
+
+slots:
+  llm: openai:gpt-5.5
+  tts: openai-tts:gpt-4o-mini-tts
+  asr: openai-whisper:gpt-4o-transcribe
+
+# Instalación personal: no hace falta que otras personas añadan claves.
+allowUserKeys: false
