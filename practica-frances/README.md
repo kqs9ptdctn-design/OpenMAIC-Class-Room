@@ -8,6 +8,7 @@ Configuración para usar este fork como aula personal de francés: la interfaz e
 | --- | --- |
 | `openmaic.yml` | Modelos: chat (`gpt-5.5`), voz (`gpt-4o-mini-tts`) y reconocimiento de voz (`gpt-4o-transcribe`), todos con una sola clave de OpenAI. |
 | `compose.frances.yml` | Monta `openmaic.yml` en el contenedor sin tocar `docker-compose.yml`. |
+| `../docker-compose.override.yml` | Hace lo mismo de forma automática, para que `docker compose up` sin `-f` también use `openmaic.yml`. |
 | `env.local.ejemplo` | Plantilla de `.env.local` con las variables necesarias. |
 
 Ningún archivo de esta carpeta contiene claves. La clave va solo en `.env.local`, que está en `.gitignore`.
@@ -25,12 +26,16 @@ Desde la raíz del repositorio:
 cp practica-frances/env.local.ejemplo .env.local
 # Editar .env.local y poner la clave en OPENAI_API_KEY
 
-docker compose -f docker-compose.yml -f practica-frances/compose.frances.yml up -d --build
+docker compose up -d --build
 ```
+
+`docker-compose.override.yml` añade `openmaic.yml` automáticamente. Sin él, la app usa el proveedor por defecto y la generación falla con «API key required for provider: anthropic». El comando largo con `-f docker-compose.yml -f practica-frances/compose.frances.yml` sigue funcionando igual.
 
 Abrir **http://localhost:3000**.
 
-Para pararlo: `docker compose -f docker-compose.yml -f practica-frances/compose.frances.yml down`. Las clases guardadas se conservan; `down -v` las borra.
+**Idioma de las clases.** `docker-compose.override.yml` también define `OPENMAIC_LEARNER_PROFILE`, un perfil fijo del alumno que se añade a cada generación: explicaciones, diálogos y respuestas en español; el francés solo para lo que hay que practicar, con traducción. Para cambiarlo, se edita ese texto y se reconstruye. Las clases creadas antes conservan su idioma: hay que crearlas de nuevo.
+
+Para pararlo: `docker compose down`. Las clases guardadas se conservan; `down -v` las borra.
 
 ## Arranque sin Docker (desarrollo)
 
@@ -59,4 +64,4 @@ Si el servidor no arranca, el mensaje indica la línea exacta de `openmaic.yml` 
 
 ## Mantener el fork actualizado
 
-Esta carpeta no modifica ningún archivo del proyecto original, así que traer los cambios de `THU-MAIC/OpenMAIC` (botón **Sync fork** en GitHub) no genera conflictos.
+Esta carpeta y `docker-compose.override.yml` no modifican archivos del proyecto original (aparte de la línea de memoria del `Dockerfile`), así que traer los cambios de `THU-MAIC/OpenMAIC` (botón **Sync fork** en GitHub) no genera conflictos.

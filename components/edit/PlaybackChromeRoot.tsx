@@ -112,6 +112,7 @@ import {
   getSlideElementTypeLabel,
 } from '@/components/canvas/slide-element-pick-overlay';
 import { shouldClearDraftElementReference } from '@/components/chat/element-reference-receipt';
+import { ClassroomGuide } from '@/components/practica-frances/guia-clase/ClassroomGuide';
 
 /** The pause before the end state, the same as between two pages on autoplay. */
 const COURSE_END_GAP_MS = 1500;
@@ -1979,6 +1980,64 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
       else exitClassroom(router, new URLSearchParams(window.location.search));
     };
 
+    const handleRoundtableMessageSend = async (msg: string) => {
+      const draft = showElementReference ? draftElementReferenceRef.current : null;
+      const elementReferenceSnapshot: ElementReferenceSendSnapshot | undefined = draft
+        ? {
+            reference: draft.reference,
+            selectionVersion: draft.selectionVersion,
+          }
+        : undefined;
+      // Always clear Level-1 pause state — the closure may hold a stale
+      // isDiscussionPaused value (e.g. voice input's onTranscription callback
+      // captures onMessageSend before React re-renders with the updated state).
+      setIsDiscussionPaused(false);
+      // Clear the sticky livePausedRef so the next agent-loop buffer
+      // starts unpaused. (pauseActiveLiveBuffer sets a ref that new
+      // buffers inherit — must be cleared before sendMessage creates one.)
+      chatAreaRef.current?.resumeActiveLiveBuffer();
+      // Flush any buffered / in-flight TTS audio from the previous
+      // agent turn so it doesn't leak into the next round.
+      discussionTTS.cleanup();
+      // Clear soft-paused state — user is continuing the topic
+      if (isTopicPending) {
+        setIsTopicPending(false);
+        setLiveSpeech(null);
+        setSpeakingAgentId(null);
+      }
+      setChatIsSoftClosing(false);
+      // User interrupts during playback — handleUserInterrupt triggers
+      // onUserInterrupt callback which already calls sendMessage, so skip
+      // the direct sendMessage below to avoid sending twice.
+      // Include 'paused' because onInputActivate pauses the engine before
+      // the user finishes typing — without this the interrupt position
+      // would never be saved and resuming after QA skips to the next sentence.
+      if (
+        engineRef.current &&
+        (engineMode === 'playing' || engineMode === 'live' || engineMode === 'paused')
+      ) {
+        pendingInterruptElementReferenceRef.current = elementReferenceSnapshot;
+        try {
+          engineRef.current.handleUserInterrupt(msg);
+        } finally {
+          pendingInterruptElementReferenceRef.current = undefined;
+        }
+      } else {
+        void sendMessageWithElementReference(msg, elementReferenceSnapshot);
+      }
+      // A send returns the learner to the latest messages on mobile.
+      chatAreaRef.current?.switchToTab('chat', { followLatest: true });
+      setIsCueUser(false);
+      setCueUserReplies(undefined);
+      // Immediately mark streaming for synchronized stop button
+      setChatIsStreaming(true);
+      setChatSessionType(chatSessionType || 'qa');
+      // Optimistic thinking: show thinking dots immediately so there's
+      // no blank gap between userMessage expiry and the SSE thinking event.
+      // The real SSE event will overwrite this with the same or updated value.
+      setThinkingState({ stage: 'director' });
+    };
+
     return (
       <div
         ref={stageRef}
@@ -2057,6 +2116,19 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
               workbenchControls={workbenchControls}
               onOpenInWorkspace={onOpenInWorkspace}
               makeOwnCourseHref={makeOwnCourseHref}
+            />
+          )}
+
+          {/* Práctica de francés: guía de la clase (paso actual y siguiente acción). */}
+          {!mobile && !isPresenting && mode === 'playback' && (
+            <ClassroomGuide
+              phase={playbackView.phase}
+              sceneType={currentScene?.type ?? null}
+              sceneIndex={currentSceneIndex}
+              sceneCount={totalScenesCount}
+              pendingScene={isPendingScene}
+              sessionType={chatSessionType}
+              onPractice={(message) => void handleRoundtableMessageSend(message)}
             />
           )}
 
@@ -2224,63 +2296,7 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                 softCloseDeadline={softCloseDeadline}
                 isTopicPending={isTopicPending}
                 canSendMessage={canSendReferencedMessage}
-                onMessageSend={async (msg) => {
-                  const draft = showElementReference ? draftElementReferenceRef.current : null;
-                  const elementReferenceSnapshot: ElementReferenceSendSnapshot | undefined = draft
-                    ? {
-                        reference: draft.reference,
-                        selectionVersion: draft.selectionVersion,
-                      }
-                    : undefined;
-                  // Always clear Level-1 pause state — the closure may hold a stale
-                  // isDiscussionPaused value (e.g. voice input's onTranscription callback
-                  // captures onMessageSend before React re-renders with the updated state).
-                  setIsDiscussionPaused(false);
-                  // Clear the sticky livePausedRef so the next agent-loop buffer
-                  // starts unpaused. (pauseActiveLiveBuffer sets a ref that new
-                  // buffers inherit — must be cleared before sendMessage creates one.)
-                  chatAreaRef.current?.resumeActiveLiveBuffer();
-                  // Flush any buffered / in-flight TTS audio from the previous
-                  // agent turn so it doesn't leak into the next round.
-                  discussionTTS.cleanup();
-                  // Clear soft-paused state — user is continuing the topic
-                  if (isTopicPending) {
-                    setIsTopicPending(false);
-                    setLiveSpeech(null);
-                    setSpeakingAgentId(null);
-                  }
-                  setChatIsSoftClosing(false);
-                  // User interrupts during playback — handleUserInterrupt triggers
-                  // onUserInterrupt callback which already calls sendMessage, so skip
-                  // the direct sendMessage below to avoid sending twice.
-                  // Include 'paused' because onInputActivate pauses the engine before
-                  // the user finishes typing — without this the interrupt position
-                  // would never be saved and resuming after QA skips to the next sentence.
-                  if (
-                    engineRef.current &&
-                    (engineMode === 'playing' || engineMode === 'live' || engineMode === 'paused')
-                  ) {
-                    pendingInterruptElementReferenceRef.current = elementReferenceSnapshot;
-                    try {
-                      engineRef.current.handleUserInterrupt(msg);
-                    } finally {
-                      pendingInterruptElementReferenceRef.current = undefined;
-                    }
-                  } else {
-                    void sendMessageWithElementReference(msg, elementReferenceSnapshot);
-                  }
-                  // A send returns the learner to the latest messages on mobile.
-                  chatAreaRef.current?.switchToTab('chat', { followLatest: true });
-                  setIsCueUser(false);
-                  setCueUserReplies(undefined);
-                  // Immediately mark streaming for synchronized stop button
-                  setChatIsStreaming(true);
-                  setChatSessionType(chatSessionType || 'qa');
-                  // Optimistic thinking: show thinking dots immediately so there's
-                  // no blank gap between userMessage expiry and the SSE thinking event.
-                  // The real SSE event will overwrite this with the same or updated value.
-                  setThinkingState({ stage: 'director' });
-                }}
+                onMessageSend={handleRoundtableMessageSend}
                 onDiscussionStart={() => {
                   // User clicks "Join" on ProactiveCard
                   engineRef.current?.confirmDiscussion();
