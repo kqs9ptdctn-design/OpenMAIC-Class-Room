@@ -1,0 +1,11 @@
+# Docker Compose lee este archivo automáticamente junto a docker-compose.yml
+# cuando se arranca sin -f (`docker compose up -d --build`). Monta la
+# configuración de practica-frances/openmaic.yml (solo OpenAI), para que el
+# aula no vuelva al proveedor por defecto, que pide una clave de Anthropic.
+#
+# Es lo mismo que practica-frances/compose.frances.yml: con -f ese archivo
+# sigue funcionando igual.
+services:
+  openmaic:
+    volumes:
+      - ./practica-frances/openmaic.yml:/app/openmaic.yml:ro
