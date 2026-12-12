@@ -33,6 +33,8 @@ docker compose up -d --build
 
 Abrir **http://localhost:3000**.
 
+**Idioma de las clases.** `docker-compose.override.yml` también define `OPENMAIC_LEARNER_PROFILE`, un perfil fijo del alumno que se añade a cada generación: explicaciones, diálogos y respuestas en español; el francés solo para lo que hay que practicar, con traducción. Para cambiarlo, se edita ese texto y se reconstruye. Las clases creadas antes conservan su idioma: hay que crearlas de nuevo.
+
 Para pararlo: `docker compose down`. Las clases guardadas se conservan; `down -v` las borra.
 
 ## Arranque sin Docker (desarrollo)

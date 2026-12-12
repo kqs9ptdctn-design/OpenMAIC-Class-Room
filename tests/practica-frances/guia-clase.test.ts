@@ -88,7 +88,7 @@ describe('computeGuide', () => {
     expect(computeGuide({ ...base, pendingScene: true }).practice).toBe(false);
   });
 
-  it('las peticiones de práctica van en francés y no están vacías', () => {
+  it('las peticiones de práctica no están vacías', () => {
     for (const action of PRACTICE_ACTIONS) {
       expect(action.label.length).toBeGreaterThan(0);
       expect(action.message.length).toBeGreaterThan(20);

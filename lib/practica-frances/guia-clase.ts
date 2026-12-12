@@ -179,7 +179,7 @@ export function computeGuide(input: GuideInput): GuideStep {
 }
 
 /**
- * Atajos de práctica: cada uno envía al profesor una petición en francés, como
+ * Atajos de práctica: cada uno envía al profesor una petición en español, como
  * si el alumno la hubiera escrito, y abre una conversación sobre la página.
  */
 export interface PracticeAction {
@@ -193,29 +193,30 @@ export const PRACTICE_ACTIONS: readonly PracticeAction[] = [
     id: 'pregunta',
     label: 'Hazme una pregunta',
     message:
-      "Pose-moi une question simple sur cette page pour que je pratique à l'oral. Attends ma réponse, puis corrige-moi.",
+      'Hazme una pregunta sencilla en francés sobre esta página para practicar en voz alta. Espera mi respuesta en francés y luego corrígeme en español.',
   },
   {
     id: 'repetir',
     label: 'Frase para repetir',
     message:
-      'Donne-moi une phrase courte de cette page à répéter à voix haute. Attends que je la répète, puis dis-moi si ma phrase est correcte.',
+      'Dame una frase corta en francés de esta página para repetirla en voz alta, con su traducción. Espera a que la repita y dime en español si la dije bien.',
   },
   {
     id: 'despacio',
     label: 'Más despacio',
-    message: 'Peux-tu répéter la dernière explication plus lentement, avec des phrases courtes ?',
+    message: 'Repite la última explicación más despacio y con frases cortas.',
   },
   {
     id: 'espanol',
     label: 'Explícalo en español',
-    message: 'Explique-moi ce point brièvement en espagnol, puis redis-le en français simple.',
+    message:
+      'Explícame este punto de forma breve y sencilla en español, con un ejemplo en francés.',
   },
   {
     id: 'vocabulario',
     label: 'Vocabulario clave',
     message:
-      'Donne-moi les 5 mots les plus importants de cette page avec leur traduction en espagnol et un exemple court pour chacun.',
+      'Dame las 5 palabras en francés más importantes de esta página, con su traducción al español y un ejemplo corto de cada una.',
   },
 ];
 

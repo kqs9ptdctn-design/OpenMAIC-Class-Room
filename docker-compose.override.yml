@@ -9,3 +9,14 @@ services:
   openmaic:
     volumes:
       - ./practica-frances/openmaic.yml:/app/openmaic.yml:ro
+    environment:
+      # Idioma del curso (ver lib/practica-frances/perfil-alumno.ts): todo en
+      # español salvo el material en francés que hay que practicar.
+      - >-
+        OPENMAIC_LEARNER_PROFILE=Native Spanish speaker learning French as a beginner.
+        Teaching language directive for every course: teach in Spanish.
+        Slide text, explanations, titles, instructions, quiz questions, and every dialogue,
+        discussion and answer by the teacher and classmates must be in Spanish.
+        Use French only for the material to practice: vocabulary, example sentences,
+        model dialogues to repeat and phrases the student must say in French,
+        always followed by the Spanish translation.

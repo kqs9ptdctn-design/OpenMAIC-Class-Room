@@ -10,6 +10,7 @@ import { isMaterialId } from '@/lib/server/materials/material-id';
 import type { SceneOutline } from '@/lib/types/generation';
 
 import type { GenerationRunInput } from './types';
+import { withServerLearnerProfile } from '@/lib/practica-frances/perfil-alumno';
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -167,6 +168,8 @@ export function parseRunInput(raw: unknown): Parsed<GenerationRunInput> {
       };
     }
   }
+
+  learnerProfile = withServerLearnerProfile(learnerProfile, MAX_PROFILE_FIELD_CHARS);
 
   const releaseMaterials = optionalBoolean(body.releaseMaterials, 'releaseMaterials');
   if (!releaseMaterials.ok) return releaseMaterials;
