@@ -62,6 +62,18 @@ Si prefiero otro proveedor (por ejemplo Azure, que tiene voces nativas de Franci
 
 Si el servidor no arranca, el mensaje indica la línea exacta de `openmaic.yml` con el problema (por ejemplo, `OPENAI_API_KEY` sin definir).
 
+## Si la compilación falla por memoria
+
+La compilación de la app (`pnpm build`, línea 88 del `Dockerfile`) necesita unos 4 GB solo para Node. Si Docker se queda corto, falla con `JavaScript heap out of memory` o con `ResourceExhausted: cannot allocate memory`.
+
+1. Docker Desktop → Settings → Resources → Memory: subir a **8 GB** o más y pulsar **Apply & restart**.
+2. Parar lo que esté en marcha y compilar de nuevo:
+
+   ```bash
+   docker compose down
+   docker compose up -d --build
+   ```
+
 ## Mantener el fork actualizado
 
 Esta carpeta y `docker-compose.override.yml` no modifican archivos del proyecto original (aparte de la línea de memoria del `Dockerfile`), así que traer los cambios de `THU-MAIC/OpenMAIC` (botón **Sync fork** en GitHub) no genera conflictos.
