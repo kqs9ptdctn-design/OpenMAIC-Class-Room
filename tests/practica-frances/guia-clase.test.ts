@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { computeGuide, TOUR_STEPS, type GuideInput } from '@/lib/practica-frances/guia-clase';
+import {
+  computeGuide,
+  PRACTICE_ACTIONS,
+  TOUR_STEPS,
+  type GuideInput,
+} from '@/lib/practica-frances/guia-clase';
 
 const base: GuideInput = {
   phase: 'idle',
@@ -74,5 +79,19 @@ describe('computeGuide', () => {
   it('el recorrido tiene pasos con objetivo', () => {
     expect(TOUR_STEPS.length).toBeGreaterThan(0);
     for (const step of TOUR_STEPS) expect(step.title.length).toBeGreaterThan(0);
+  });
+
+  it('ofrece práctica en diapositivas pero no cuando toca responder', () => {
+    expect(computeGuide({ ...base, phase: 'lecturePlaying' }).practice).toBe(true);
+    expect(computeGuide({ ...base, phase: 'cueUser' }).practice).toBe(false);
+    expect(computeGuide({ ...base, sceneType: 'quiz' }).practice).toBe(false);
+    expect(computeGuide({ ...base, pendingScene: true }).practice).toBe(false);
+  });
+
+  it('las peticiones de práctica van en francés y no están vacías', () => {
+    for (const action of PRACTICE_ACTIONS) {
+      expect(action.label.length).toBeGreaterThan(0);
+      expect(action.message.length).toBeGreaterThan(20);
+    }
   });
 });

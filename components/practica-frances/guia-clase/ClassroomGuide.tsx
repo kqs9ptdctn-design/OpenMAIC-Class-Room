@@ -14,7 +14,7 @@
  * del upstream más allá de montar este componente.
  */
 
-import { HelpCircle, Hand, Eye, EyeOff, X } from 'lucide-react';
+import { HelpCircle, Hand, Eye, EyeOff, MessageCircle, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/lib/hooks/use-i18n';
@@ -23,6 +23,7 @@ import type { PlaybackPhase } from '@/lib/playback/derived-state';
 import {
   computeGuide,
   GUIDE_HIDDEN_KEY,
+  PRACTICE_ACTIONS,
   TOUR_SEEN_KEY,
   TOUR_STEPS,
   type GuideSceneType,
@@ -30,7 +31,7 @@ import {
 } from '@/lib/practica-frances/guia-clase';
 
 type Rect = { x: number; y: number; w: number; h: number };
-type AnyTarget = GuideTarget | 'guide';
+type AnyTarget = GuideTarget | 'guide' | 'practice';
 
 const RING_PAD = 6;
 const SHOW_ME_MS = 5000;
@@ -88,6 +89,8 @@ function useTargetFinder() {
       switch (target) {
         case 'guide':
           return first(['[data-guia-clase]']);
+        case 'practice':
+          return first(['[data-guia-practica]']);
         case 'canvas':
           return first(['[data-testid="classroom-canvas-region"]']);
         case 'play':
@@ -172,6 +175,8 @@ export interface ClassroomGuideProps {
   sceneCount: number;
   pendingScene: boolean;
   sessionType: string | null;
+  /** Envía un mensaje al profesor como si el alumno lo hubiera escrito. */
+  onPractice?: (message: string) => void;
 }
 
 export function ClassroomGuide(props: ClassroomGuideProps) {
@@ -193,6 +198,7 @@ export function ClassroomGuide(props: ClassroomGuideProps) {
   const [hidden, setHidden] = useState(false);
   const [tourIndex, setTourIndex] = useState<number | null>(null);
   const [showMeUntil, setShowMeUntil] = useState(0);
+  const [sentAt, setSentAt] = useState(0);
 
   useEffect(() => {
     setMounted(true);
@@ -207,6 +213,13 @@ export function ClassroomGuide(props: ClassroomGuideProps) {
     return () => window.clearTimeout(id);
   }, [showMeUntil]);
   useEffect(() => setShowMeUntil(0), [guide.target, guide.now]);
+
+  // Evita enviar dos peticiones seguidas por un doble clic.
+  useEffect(() => {
+    if (!sentAt) return;
+    const id = window.setTimeout(() => setSentAt(0), 3000);
+    return () => window.clearTimeout(id);
+  }, [sentAt]);
 
   const endTour = useCallback(() => {
     writeFlag(TOUR_SEEN_KEY, true);
@@ -258,7 +271,7 @@ export function ClassroomGuide(props: ClassroomGuideProps) {
       role="status"
       aria-live="polite"
       className={cn(
-        'shrink-0 mx-3 mt-2 mb-1 flex items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors',
+        'shrink-0 mx-3 mt-2 mb-1 flex flex-col gap-2 rounded-xl border px-3 py-2 text-sm transition-colors',
         yourTurn
           ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-500/60 dark:bg-amber-900/30 dark:text-amber-50'
           : guide.tone === 'done'
@@ -266,47 +279,70 @@ export function ClassroomGuide(props: ClassroomGuideProps) {
             : 'border-purple-100 bg-white/80 text-gray-800 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-100',
       )}
     >
-      {guide.progress ? (
-        <span className="shrink-0 rounded-full bg-purple-600 px-2.5 py-0.5 text-xs font-semibold text-white">
-          {guide.progress}
-        </span>
-      ) : null}
-      {yourTurn ? <Hand className="h-4 w-4 shrink-0 text-amber-600" aria-hidden /> : null}
-      <div className="min-w-0 flex-1 leading-snug">
-        <span className="font-semibold">{guide.now}</span>
-        {guide.next ? (
-          <span className="ml-1.5 text-gray-600 dark:text-gray-300">
-            <span className="font-medium">Ahora:</span> {guide.next}
+      <div className="flex items-center gap-3">
+        {guide.progress ? (
+          <span className="shrink-0 rounded-full bg-purple-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+            {guide.progress}
           </span>
         ) : null}
-      </div>
-      {guide.target ? (
+        {yourTurn ? <Hand className="h-4 w-4 shrink-0 text-amber-600" aria-hidden /> : null}
+        <div className="min-w-0 flex-1 leading-snug">
+          <span className="font-semibold">{guide.now}</span>
+          {guide.next ? (
+            <span className="ml-1.5 text-gray-600 dark:text-gray-300">
+              <span className="font-medium">Ahora:</span> {guide.next}
+            </span>
+          ) : null}
+        </div>
+        {guide.target ? (
+          <button
+            type="button"
+            onClick={() => setShowMeUntil(Date.now() + SHOW_ME_MS)}
+            className="shrink-0 rounded-full bg-purple-600 px-3 py-1 text-xs font-medium text-white hover:bg-purple-700"
+          >
+            Muéstrame
+          </button>
+        ) : null}
         <button
           type="button"
-          onClick={() => setShowMeUntil(Date.now() + SHOW_ME_MS)}
-          className="shrink-0 rounded-full bg-purple-600 px-3 py-1 text-xs font-medium text-white hover:bg-purple-700"
+          onClick={() => setTourIndex(0)}
+          title="Repetir el recorrido"
+          aria-label="Repetir el recorrido"
+          className="shrink-0 rounded-full p-1 text-gray-500 hover:bg-gray-200/60 dark:text-gray-400 dark:hover:bg-white/10"
         >
-          Muéstrame
+          <HelpCircle className="h-4 w-4" />
         </button>
+        <button
+          type="button"
+          onClick={toggleHidden}
+          title="Ocultar guía"
+          aria-label="Ocultar guía"
+          className="shrink-0 rounded-full p-1 text-gray-500 hover:bg-gray-200/60 dark:text-gray-400 dark:hover:bg-white/10"
+        >
+          <EyeOff className="h-4 w-4" />
+        </button>
+      </div>
+      {guide.practice && props.onPractice ? (
+        <div data-guia-practica className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 flex items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+            <MessageCircle className="h-3.5 w-3.5" aria-hidden /> Practicar:
+          </span>
+          {PRACTICE_ACTIONS.map((action) => (
+            <button
+              key={action.id}
+              type="button"
+              disabled={sentAt > 0}
+              onClick={() => {
+                setSentAt(Date.now());
+                props.onPractice?.(action.message);
+              }}
+              className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-medium text-purple-700 hover:bg-purple-100 disabled:opacity-50 dark:border-purple-700/60 dark:bg-purple-900/30 dark:text-purple-200 dark:hover:bg-purple-900/50"
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
       ) : null}
-      <button
-        type="button"
-        onClick={() => setTourIndex(0)}
-        title="Repetir el recorrido"
-        aria-label="Repetir el recorrido"
-        className="shrink-0 rounded-full p-1 text-gray-500 hover:bg-gray-200/60 dark:text-gray-400 dark:hover:bg-white/10"
-      >
-        <HelpCircle className="h-4 w-4" />
-      </button>
-      <button
-        type="button"
-        onClick={toggleHidden}
-        title="Ocultar guía"
-        aria-label="Ocultar guía"
-        className="shrink-0 rounded-full p-1 text-gray-500 hover:bg-gray-200/60 dark:text-gray-400 dark:hover:bg-white/10"
-      >
-        <EyeOff className="h-4 w-4" />
-      </button>
     </div>
   );
 

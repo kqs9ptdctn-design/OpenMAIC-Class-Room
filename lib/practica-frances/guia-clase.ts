@@ -48,6 +48,8 @@ export interface GuideStep {
   /** Control que hay que pulsar, si lo hay. */
   target: GuideTarget | null;
   tone: GuideTone;
+  /** Si se ofrecen los botones de práctica (ver `PRACTICE_ACTIONS`). */
+  practice: boolean;
 }
 
 export function computeGuide(input: GuideInput): GuideStep {
@@ -61,7 +63,20 @@ export function computeGuide(input: GuideInput): GuideStep {
     next: string | null,
     target: GuideTarget | null,
     tone: GuideTone = 'info',
-  ): GuideStep => ({ progress, now, next, target, tone });
+  ): GuideStep => ({
+    progress,
+    now,
+    next,
+    target,
+    tone,
+    // Practicar tiene sentido en una página explicada, no mientras la app
+    // espera otra respuesta ni en un cuestionario o una actividad.
+    practice:
+      tone !== 'yourTurn' &&
+      tone !== 'waiting' &&
+      (sceneType === 'slide' || sceneType === null) &&
+      hasPage,
+  });
 
   if (pendingScene) {
     return step(
@@ -148,13 +163,13 @@ export function computeGuide(input: GuideInput): GuideStep {
       return isLast
         ? step(
             'Terminaste la última página de la clase.',
-            'Repasa las notas o pulsa ⏭ para ver el resumen final.',
+            'Practica con «Hazme una pregunta» o pulsa ⏭ para ver el resumen final.',
             'next',
             'done',
           )
         : step(
             'Terminaste esta página.',
-            'Pulsa ⏭ para ir a la página siguiente.',
+            'Antes de seguir, practica: pulsa «Hazme una pregunta» y responde en francés. Luego pulsa ⏭ para ir a la página siguiente.',
             'next',
             'done',
           );
@@ -163,9 +178,50 @@ export function computeGuide(input: GuideInput): GuideStep {
   }
 }
 
+/**
+ * Atajos de práctica: cada uno envía al profesor una petición en francés, como
+ * si el alumno la hubiera escrito, y abre una conversación sobre la página.
+ */
+export interface PracticeAction {
+  id: string;
+  label: string;
+  message: string;
+}
+
+export const PRACTICE_ACTIONS: readonly PracticeAction[] = [
+  {
+    id: 'pregunta',
+    label: 'Hazme una pregunta',
+    message:
+      "Pose-moi une question simple sur cette page pour que je pratique à l'oral. Attends ma réponse, puis corrige-moi.",
+  },
+  {
+    id: 'repetir',
+    label: 'Frase para repetir',
+    message:
+      'Donne-moi une phrase courte de cette page à répéter à voix haute. Attends que je la répète, puis dis-moi si ma phrase est correcte.',
+  },
+  {
+    id: 'despacio',
+    label: 'Más despacio',
+    message: 'Peux-tu répéter la dernière explication plus lentement, avec des phrases courtes ?',
+  },
+  {
+    id: 'espanol',
+    label: 'Explícalo en español',
+    message: 'Explique-moi ce point brièvement en espagnol, puis redis-le en français simple.',
+  },
+  {
+    id: 'vocabulario',
+    label: 'Vocabulario clave',
+    message:
+      'Donne-moi les 5 mots les plus importants de cette page avec leur traduction en espagnol et un exemple court pour chacun.',
+  },
+];
+
 /** Pasos del recorrido inicial. */
 export interface TourStep {
-  target: GuideTarget | 'guide';
+  target: GuideTarget | 'guide' | 'practice';
   title: string;
   body: string;
 }
@@ -190,6 +246,11 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: 'voice',
     title: 'Hablar en francés',
     body: 'Pulsa el micrófono para hablar o el globo para escribir. Puedes interrumpir al profesor para preguntar. Cuando veas «Te toca hablar», responde aquí.',
+  },
+  {
+    target: 'practice',
+    title: 'Practica cuando quieras',
+    body: 'Estos botones piden al profesor una pregunta, una frase para repetir, más calma o una explicación en español. Responde siempre en voz alta.',
   },
   {
     target: 'next',
