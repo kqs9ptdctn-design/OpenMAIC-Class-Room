@@ -112,6 +112,7 @@ import {
   getSlideElementTypeLabel,
 } from '@/components/canvas/slide-element-pick-overlay';
 import { shouldClearDraftElementReference } from '@/components/chat/element-reference-receipt';
+import { ClassroomGuide } from '@/components/practica-frances/guia-clase/ClassroomGuide';
 
 /** The pause before the end state, the same as between two pages on autoplay. */
 const COURSE_END_GAP_MS = 1500;
@@ -2057,6 +2058,18 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
               workbenchControls={workbenchControls}
               onOpenInWorkspace={onOpenInWorkspace}
               makeOwnCourseHref={makeOwnCourseHref}
+            />
+          )}
+
+          {/* Práctica de francés: guía de la clase (paso actual y siguiente acción). */}
+          {!mobile && !isPresenting && mode === 'playback' && (
+            <ClassroomGuide
+              phase={playbackView.phase}
+              sceneType={currentScene?.type ?? null}
+              sceneIndex={currentSceneIndex}
+              sceneCount={totalScenesCount}
+              pendingScene={isPendingScene}
+              sessionType={chatSessionType}
             />
           )}
 
